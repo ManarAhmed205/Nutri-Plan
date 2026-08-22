@@ -1,4 +1,4 @@
-// أي ملف تاني محتاج القيم دي بيجيبها من هنا بدل ما يكررها
+// source of value
 const CONFIG = {
   API_BASE_URL: "https://nutriplan-api.vercel.app/api",
   USDA_API_KEY: "X6wghigyg71yeLSbTHJp9MhS5FPJY2PZX7sDRSlF",
@@ -16,7 +16,7 @@ const CONFIG = {
 class ApiService {
   static async get(path, params = {}, needsKey = false) {
     const url = new URL(CONFIG.API_BASE_URL + path);
-    // بنضيف بس الـ params اللي ليها قيمة فعلية (مش فاضية) للرابط
+    // Skip empty params
     Object.entries(params).forEach(([key, value]) => {
       if (value !== undefined && value !== null && value !== "") {
         url.searchParams.set(key, value);
@@ -27,7 +27,7 @@ class ApiService {
     if (needsKey) headers["x-api-key"] = CONFIG.USDA_API_KEY;
 
     const response = await fetch(url.toString(), { headers });
-    // لو الرد ماتمش نطلع error برسالة واضحة قد الإمكان
+    //  clear error message
     if (!response.ok) {
       const errorBody = await response.json().catch(() => ({}));
       throw new Error(
@@ -72,7 +72,7 @@ class ApiService {
     return response.json();
   }
 }
-// MealsService- كل الطلبات المتعلقة بالوجبات
+// MealsService
 class MealsService {
   static search(q) {
     return ApiService.get("/meals/search", { q });
@@ -108,7 +108,7 @@ class MealsService {
     return ApiService.get("/meals/areas");
   }
 }
-// NutritionService -(محتاج USDA key)
+// NutritionService -(USDA key)
 class NutritionService {
   static analyze(recipeName, ingredients) {
     return ApiService.post(
@@ -118,7 +118,7 @@ class NutritionService {
     );
   }
 }
-//  ProductsService - كل الطلبات المتعلقة بالمنتجات
+//  ProductsService
 class ProductsService {
   static categories() {
     return ApiService.get("/products/categories");
@@ -143,7 +143,7 @@ class ProductsService {
     );
   }
 }
-// FoodLogEntry + FoodLogService- تخزين واسترجاع سجل الأكل اليومي
+// FoodLogEntry + FoodLogService
 const STORAGE_KEY = "nutriplan_food_log";
 
 class FoodLogEntry {
@@ -159,7 +159,7 @@ class FoodLogEntry {
     this.date = date || FoodLogEntry.todayKey();
     this.loggedAt = new Date().toISOString();
   }
-  // بيرجع تاريخ اليوم بصيغة YYYY-MM-DD
+
   static todayKey(d = new Date()) {
     return d.toISOString().split("T")[0];
   }
@@ -204,7 +204,7 @@ class FoodLogService {
   getEntriesForDate(date = FoodLogEntry.todayKey()) {
     return this.entries.filter((e) => e.date === date);
   }
-  // بتجمع كل القيم الغذائية بتاعة يوم معين في object واحد
+  // object of daily nutrition value
   getTotalsForDate(date = FoodLogEntry.todayKey()) {
     return this.getEntriesForDate(date).reduce(
       (totals, entry) => {
@@ -242,7 +242,7 @@ const ALL_SECTION_IDS = [
   "products-section",
   "foodlog-section",
 ];
-// بتظهر بس ال المطلوبه وتخفي الباقي sections
+// Show/hide sections
 function showOnly(idsToShow) {
   ALL_SECTION_IDS.forEach((id) => {
     const el = document.getElementById(id);
@@ -261,7 +261,7 @@ function percentOf(value, goal) {
   const pct = (Number(value) / goal) * 100;
   return Math.min(100, Math.max(0, Math.round(pct)));
 }
-// Router بيربط URL بالصفحة اللي المفروض تظهر
+// Maps URL to page
 class Router {
   constructor(routes, defaultRoute = "meals") {
     this.routes = routes;
@@ -316,7 +316,6 @@ class MealsPage {
 
     this.#bindEvents();
   }
-  //بتنادى كل مرة الصفحة دي تفتح
   async render() {
     showOnly(HOME_SECTIONS);
 
@@ -462,7 +461,7 @@ class MealsPage {
       this.recipesGrid.innerHTML = `<p class="col-span-4 text-center text-red-400 py-10">حصل خطأ في تحميل الوجبات، حاول تاني.</p>`;
     }
   }
-  // عرض قائمة الوجبات النهائية على الشاشة
+  // Render final meals list
   #renderMeals(meals) {
     this.recipesCount.textContent = `Showing ${meals.length} recipes`;
 
@@ -475,7 +474,7 @@ class MealsPage {
       .map((meal) => this.#mealCardHTML(meal))
       .join("");
   }
-  // HTML-- بتاع كارت وجبة واحد
+  // HTML of card
   #mealCardHTML(meal) {
     return `
       <div class="recipe-card bg-white rounded-xl overflow-hidden shadow-sm hover:shadow-lg transition-all cursor-pointer group" data-meal-id="${meal.id}">
@@ -517,7 +516,7 @@ class MealDetailsPage {
     this.backBtn.addEventListener("click", () => this.router.navigate("meals"));
     this.logBtn.addEventListener("click", () => this.#handleLogMeal());
   }
-  //بتاخدid الوجبة من ال URL
+  // Get meal id from URL
   async render(mealId) {
     if (!mealId) {
       this.router.navigate("meals");
@@ -582,7 +581,7 @@ class MealDetailsPage {
       </div>`,
       )
       .join("");
-    // الفيديو الحقل اسمه "youtube"
+
     const videoSection = document.getElementById("video-section");
     if (meal.youtube) {
       videoSection.style.display = "";
@@ -796,7 +795,8 @@ class ProductsPage {
     this.productsCount.textContent = "";
     this.productsGrid.innerHTML = `<p class="col-span-4 text-center text-red-400 py-10">${message}</p>`;
   }
-  //  عرض قائمة المنتجات على الشاشة
+  // Render products list
+
   #renderProducts(products) {
     this.productsCount.textContent = `${products.length} product(s) found`;
 
@@ -1143,7 +1143,7 @@ class App {
 
   #refreshFoodLogBadgeIfNeeded() {}
 }
-// بتستنى الصفحة تخلص تحميل وبعدها تبدأ كل حاجة
+// Wait for page load, then start
 document.addEventListener("DOMContentLoaded", () => {
   const app = new App();
   app.start();
